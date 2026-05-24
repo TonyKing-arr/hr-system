@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 薪资计算引擎实现
@@ -197,11 +198,42 @@ public class SalaryCalculateEngineImpl implements SalaryCalculateEngine {
 
     @Override
     public Object getSocialRecords(Long personId) {
-        return List.of();
+        List<SalaryResult> results = salaryResultMapper.selectList(
+                new LambdaQueryWrapper<SalaryResult>()
+                        .eq(SalaryResult::getPersonId, personId)
+                        .orderByDesc(SalaryResult::getSalaryPeriod));
+
+        return results.stream().map(r -> {
+            SocialRecordDTO dto = new SocialRecordDTO();
+            dto.setPersonId(r.getPersonId());
+            dto.setSalaryPeriod(r.getSalaryPeriod());
+            dto.setSocialInsurance(r.getSocialInsurance());
+            dto.setHousingFund(r.getHousingFund());
+            dto.setStatus(r.getStatus());
+            return dto;
+        }).collect(Collectors.toList());
     }
 
     @Override
     public Object getTaxRecords(Long personId, Integer year) {
-        return List.of();
+        LambdaQueryWrapper<SalaryResult> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SalaryResult::getPersonId, personId)
+                .eq(SalaryResult::getStatus, "PAID")
+                .orderByDesc(SalaryResult::getSalaryPeriod);
+
+        if (year != null) {
+            wrapper.likeRight(SalaryResult::getSalaryPeriod, String.valueOf(year));
+        }
+
+        List<SalaryResult> results = salaryResultMapper.selectList(wrapper);
+        return results.stream().map(r -> {
+            TaxRecordDTO dto = new TaxRecordDTO();
+            dto.setPersonId(r.getPersonId());
+            dto.setSalaryPeriod(r.getSalaryPeriod());
+            dto.setTaxableIncome(r.getTaxableIncome());
+            dto.setTax(r.getTax());
+            dto.setPayDate(r.getPayDate());
+            return dto;
+        }).collect(Collectors.toList());
     }
 }

@@ -10,6 +10,7 @@ import com.hr.person.enums.ChangeType;
 import com.hr.person.event.PersonEventPublisher;
 import com.hr.person.mapper.*;
 import com.hr.person.service.PersonService;
+import com.hr.person.entity.PersonContract;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -32,6 +33,7 @@ public class PersonServiceImpl implements PersonService {
     private final PersonEducationMapper personEducationMapper;
     private final PersonWorkExpMapper personWorkExpMapper;
     private final PersonFamilyMapper personFamilyMapper;
+    private final PersonContractMapper personContractMapper;
     private final PersonEventPublisher eventPublisher;
 
     @Override
@@ -71,9 +73,43 @@ public class PersonServiceImpl implements PersonService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void completeOnboardingStep(Long personId, OnboardingStepDTO dto) {
-        log.info("完成入职步骤: personId={}, step={}", personId, dto.getStep());
-        // 状态机流转逻辑
+        Person person = personMapper.selectById(personId);
+        if (person == null) throw new BusinessException("人员不存在");
+
+        String step = dto.getStep();
+        log.info("完成入职步骤: personId={}, step={}", personId, step);
+
+        switch (step) {
+            case "INFO_ENTRY":
+                if (dto.getFields() != null) {
+                    BeanUtils.copyProperties(dto.getFields(), person);
+                    personMapper.updateById(person);
+                }
+                person.setStatus("INFO_COMPLETED");
+                personMapper.updateById(person);
+                break;
+            case "DOCUMENT_UPLOAD":
+                person.setStatus("DOC_UPLOADED");
+                personMapper.updateById(person);
+                break;
+            case "CONTRACT_SIGN":
+                person.setStatus("CONTRACT_SIGNED");
+                personMapper.updateById(person);
+                break;
+            case "EQUIPMENT_ALLOCATE":
+                person.setStatus("EQUIPMENT_ALLOCATED");
+                personMapper.updateById(person);
+                break;
+            case "ONBOARDING_COMPLETE":
+                person.setStatus("ACTIVE");
+                personMapper.updateById(person);
+                eventPublisher.publishOnboardingCompleteEvent(person);
+                break;
+            default:
+                log.warn("未知入职步骤: {}", step);
+        }
     }
 
     @Override
@@ -199,6 +235,9 @@ public class PersonServiceImpl implements PersonService {
 
     @Override
     public Object getContracts(Long personId) {
-        return List.of();
+        return personContractMapper.selectList(
+                new LambdaQueryWrapper<PersonContract>()
+                        .eq(PersonContract::getPersonId, personId)
+                        .orderByDesc(PersonContract::getStartDate));
     }
 }

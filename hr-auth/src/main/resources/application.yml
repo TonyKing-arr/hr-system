@@ -1,0 +1,25 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: hr-auth
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+# JWT 配置
+jwt:
+  secret: ${JWT_SECRET:hr-system-jwt-secret-key-must-be-at-least-256-bits-long}
+  expiration: ${JWT_EXPIRATION:86400000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+
+# Spring Security 配置放行路径
+auth:
+  ignore-patterns:
+    - /auth/login
+    - /auth/register
+    - /auth/refresh
+    - /v3/api-docs/**
+    - /swagger-ui/**
+    - /swagger-resources/**
+    - /doc.html

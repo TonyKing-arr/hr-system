@@ -6,8 +6,10 @@ import com.hr.common.dto.PageDTO;
 import com.hr.common.exception.BusinessException;
 import com.hr.organization.dto.*;
 import com.hr.organization.entity.OrgPost;
+import com.hr.organization.entity.OrgPostQuota;
 import com.hr.organization.entity.OrgUnit;
 import com.hr.organization.mapper.OrgPostMapper;
+import com.hr.organization.mapper.OrgPostQuotaMapper;
 import com.hr.organization.mapper.OrgUnitMapper;
 import com.hr.organization.service.OrgChangeEngine;
 import com.hr.organization.service.OrgService;
@@ -32,6 +34,7 @@ public class OrgServiceImpl implements OrgService {
 
     private final OrgUnitMapper orgUnitMapper;
     private final OrgPostMapper orgPostMapper;
+    private final OrgPostQuotaMapper orgPostQuotaMapper;
     private final OrgChangeEngine orgChangeEngine;
 
     @Override
@@ -196,23 +199,67 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PostQuotaDTO getPostQuota(Long postId) {
-        // Simplified: fetch from org_post_quotas table
+        OrgPostQuota quota = orgPostQuotaMapper.selectOne(
+                new LambdaQueryWrapper<OrgPostQuota>().eq(OrgPostQuota::getPostId, postId));
         PostQuotaDTO dto = new PostQuotaDTO();
         dto.setPostId(postId);
-        dto.setPlanQuota(1);
-        dto.setActualCount(0);
+        if (quota != null) {
+            dto.setPlanQuota(quota.getPlanQuota() != null ? quota.getPlanQuota() : 0);
+            dto.setActualCount(quota.getActualCount() != null ? quota.getActualCount() : 0);
+            dto.setVacancyCount(quota.getVacancyCount() != null ? quota.getVacancyCount() : 0);
+        } else {
+            dto.setPlanQuota(1);
+            dto.setActualCount(0);
+            dto.setVacancyCount(1);
+        }
         return dto;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updatePostQuota(Long postId, PostQuotaUpdateDTO dto) {
-        // Simplified implementation
+        OrgPostQuota quota = orgPostQuotaMapper.selectOne(
+                new LambdaQueryWrapper<OrgPostQuota>().eq(OrgPostQuota::getPostId, postId));
+        if (quota == null) {
+            quota = new OrgPostQuota();
+            quota.setPostId(postId);
+            OrgPost post = orgPostMapper.selectById(postId);
+            if (post != null) {
+                quota.setOrgId(post.getOrgId());
+            }
+            quota.setPlanQuota(dto.getPlanQuota());
+            quota.setActualCount(dto.getActualCount() != null ? dto.getActualCount() : 0);
+            quota.setVacancyCount(dto.getPlanQuota() - (dto.getActualCount() != null ? dto.getActualCount() : 0));
+            quota.setStatus("ACTIVE");
+            orgPostQuotaMapper.insert(quota);
+        } else {
+            quota.setPlanQuota(dto.getPlanQuota());
+            if (dto.getActualCount() != null) {
+                quota.setActualCount(dto.getActualCount());
+                quota.setVacancyCount(dto.getPlanQuota() - dto.getActualCount());
+            }
+            orgPostQuotaMapper.updateById(quota);
+        }
+        log.info("更新岗位编制: postId={}, planQuota={}, actualCount={}",
+                postId, dto.getPlanQuota(), dto.getActualCount());
     }
 
     @Override
     public OrgQuotaSummaryDTO getOrgQuotaSummary(Long orgId) {
-        // Simplified implementation
-        return new OrgQuotaSummaryDTO();
+        List<OrgPostQuota> quotas = orgPostQuotaMapper.selectList(
+                new LambdaQueryWrapper<OrgPostQuota>().eq(OrgPostQuota::getOrgId, orgId));
+
+        int totalPlan = quotas.stream().mapToInt(q -> q.getPlanQuota() != null ? q.getPlanQuota() : 0).sum();
+        int totalActual = quotas.stream().mapToInt(q -> q.getActualCount() != null ? q.getActualCount() : 0).sum();
+        int totalVacancy = quotas.stream().mapToInt(q -> q.getVacancyCount() != null ? q.getVacancyCount() : 0).sum();
+
+        OrgQuotaSummaryDTO summary = new OrgQuotaSummaryDTO();
+        summary.setOrgId(orgId);
+        summary.setTotalPlanQuota(totalPlan);
+        summary.setTotalActualCount(totalActual);
+        summary.setTotalVacancyCount(totalVacancy);
+        summary.setQuotaDetails(quotas);
+        return summary;
     }
 
     @Override

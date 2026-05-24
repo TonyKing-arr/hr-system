@@ -14,6 +14,7 @@
     <modules>
         <module>hr-common</module>
         <module>hr-gateway</module>
+        <module>hr-auth</module>
         <module>hr-organization</module>
         <module>hr-person</module>
         <module>hr-salary</module>
