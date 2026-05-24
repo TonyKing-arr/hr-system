@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="MavenProjectsManager">
+    <option name="originalFiles">
+      <list>
+        <option value="$PROJECT_DIR$/pom.xml" />
+      </list>
+    </option>
+    <option name="ignoredFiles">
+      <set>
+        <option value="$PROJECT_DIR$/hr-attendance/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-common/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-organization/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-performance/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-person/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-recruitment/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-salary/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-training/pom.xml" />
+        <option value="$PROJECT_DIR$/hr-workflow/pom.xml" />
+      </set>
+    </option>
+  </component>
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_26" default="true" project-jdk-name="openjdk-26" project-jdk-type="JavaSDK" />
+</project>

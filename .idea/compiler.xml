@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile default="true" name="Default" enabled="true" />
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+      </profile>
+    </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="hr-attendance" target="17" />
+      <module name="hr-common" target="17" />
+      <module name="hr-gateway" target="17" />
+      <module name="hr-organization" target="17" />
+      <module name="hr-performance" target="17" />
+      <module name="hr-person" target="17" />
+      <module name="hr-recruitment" target="17" />
+      <module name="hr-salary" target="17" />
+      <module name="hr-training" target="17" />
+      <module name="hr-workflow" target="17" />
+    </bytecodeTargetLevel>
+  </component>
+</project>
